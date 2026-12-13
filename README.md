@@ -23,7 +23,7 @@ npm run dev      # http://localhost:5173
 | `npm run preview` | Serve the production build locally |
 | `npm run lint` | ESLint, zero warnings allowed |
 | `npm test` | Vitest unit tests |
-| `npm run test:e2e` | Playwright end-to-end tests |
+| `npm run test:e2e` | Playwright end-to-end tests, run against a production build (builds first; port 4175 must be free) |
 | `npm run add-video` | Append a video to `projects.json` from its Firebase download URL |
 | `npm run check-media` | Verify every thumbnail and video still loads, and report how they are delivered |
 | `npm run transcode-hls` | Encode one video into an adaptive-bitrate HLS ladder ([docs](docs/VIDEO-DELIVERY.md)) |
