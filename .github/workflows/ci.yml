@@ -7,6 +7,10 @@ on:
   pull_request:
   workflow_dispatch:
 
+# Nothing here writes to the repo, so the token only needs to read it.
+permissions:
+  contents: read
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -39,3 +43,35 @@ jobs:
           name: frontend-dist
           path: dist
           if-no-files-found: error
+
+  # Browser tests against the production build. A separate job so the existing
+  # `build` check keeps its name and a browser failure is easy to tell apart.
+  # Chromium only: the layout bugs these exist to catch are in our CSS, not in
+  # one engine, and three browsers would triple the install and the run.
+  e2e:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+
+      # playwright.config.ts builds the site and serves dist/ itself.
+      - name: End-to-end tests
+        run: npx playwright test --project=chromium
+
+      - name: Upload Playwright report
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: playwright-report
+          if-no-files-found: ignore

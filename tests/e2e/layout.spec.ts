@@ -1,0 +1,188 @@
+import { test, expect, type Page } from "@playwright/test";
+
+/**
+ * Layout checks that only mean something against the production build.
+ *
+ * Each of these catches a bug that has already shipped once: the Filters button
+ * took the whole row and sat on top of the search box beside it, because a
+ * shared `w-full` and an appended `w-auto` resolved the wrong way round in the
+ * built stylesheet. jsdom has no layout at all, so a unit test cannot see it.
+ */
+
+const VIEWPORTS = [
+  { name: "small phone", width: 320, height: 640 },
+  { name: "phone", width: 390, height: 844 },
+  { name: "tablet", width: 768, height: 1024 },
+  { name: "desktop", width: 1280, height: 800 },
+] as const;
+
+/** Where the filter row folds behind its button (Tailwind's md breakpoint). */
+const FOLDS_BELOW = 768;
+
+interface Box {
+  label: string;
+  left: number;
+  right: number;
+  top: number;
+  bottom: number;
+}
+
+/** Every control in the filter bar that is actually on screen, and where it sits. */
+async function visibleFilterControls(page: Page): Promise<Box[]> {
+  return page
+    .locator('section[aria-label="Filter videos"]')
+    .evaluate((section) =>
+      [...section.querySelectorAll<HTMLElement>("button, input, select, a")]
+        // getClientRects is empty for display:none, which is how a folded-away
+        // panel and the desktop-hidden Filters button disappear.
+        .filter((el) => el.getClientRects().length > 0)
+        .map((el) => {
+          const r = el.getBoundingClientRect();
+          const label =
+            el.getAttribute("aria-label") ||
+            el.textContent?.trim().slice(0, 24) ||
+            el.tagName;
+          return {
+            label,
+            left: r.left,
+            right: r.right,
+            top: r.top,
+            bottom: r.bottom,
+          };
+        }),
+    );
+}
+
+/** Two boxes share area, ignoring the sub-pixel seams that adjacent boxes have. */
+function overlaps(a: Box, b: Box): boolean {
+  const slack = 0.5;
+  return (
+    a.left < b.right - slack &&
+    b.left < a.right - slack &&
+    a.top < b.bottom - slack &&
+    b.top < a.bottom - slack
+  );
+}
+
+async function openLibrary(page: Page, url = "/") {
+  await page.goto(url);
+  await expect(
+    page.locator('section[aria-label="Filter videos"]'),
+  ).toBeVisible();
+}
+
+/** On a phone the three axes sit behind one button; open it so they are on screen. */
+async function revealAxes(page: Page, width: number) {
+  if (width < FOLDS_BELOW) {
+    await page.getByRole("button", { name: /^Filters/ }).click();
+  }
+  await expect(page.getByRole("button", { name: /^Year/ })).toBeVisible();
+}
+
+async function expectNoSidewaysScroll(page: Page) {
+  const { scrollWidth, innerWidth } = await page.evaluate(() => ({
+    scrollWidth: document.documentElement.scrollWidth,
+    innerWidth: window.innerWidth,
+  }));
+  expect(scrollWidth, "the page scrolls sideways").toBeLessThanOrEqual(
+    innerWidth,
+  );
+}
+
+for (const { name, width, height } of VIEWPORTS) {
+  test.describe(`${name} (${width}px)`, () => {
+    test.use({ viewport: { width, height } });
+
+    test("filter controls sit clear of each other and inside the screen", async ({
+      page,
+    }) => {
+      await openLibrary(page);
+      await revealAxes(page, width);
+
+      const controls = await visibleFilterControls(page);
+      // Three axes, plus the Filters button where the row folds.
+      expect(controls.length).toBe(width < FOLDS_BELOW ? 4 : 3);
+
+      for (const box of controls) {
+        expect(
+          box.left,
+          `${box.label} starts off the left edge`,
+        ).toBeGreaterThanOrEqual(0);
+        expect(
+          box.right,
+          `${box.label} runs off the right edge`,
+        ).toBeLessThanOrEqual(width);
+      }
+
+      for (let i = 0; i < controls.length; i++) {
+        for (let j = i + 1; j < controls.length; j++) {
+          expect(
+            overlaps(controls[i], controls[j]),
+            `"${controls[i].label}" overlaps "${controls[j].label}"`,
+          ).toBe(false);
+        }
+      }
+
+      await expectNoSidewaysScroll(page);
+    });
+
+    test("the Filters button only exists where the row folds", async ({
+      page,
+    }) => {
+      await openLibrary(page);
+      const button = page.getByRole("button", { name: /^Filters/ });
+
+      if (width < FOLDS_BELOW) {
+        await expect(button).toBeVisible();
+        // Folded: the axes are out of the way until it is pressed.
+        await expect(page.getByRole("button", { name: /^Year/ })).toBeHidden();
+      } else {
+        await expect(button).toBeHidden();
+        await expect(page.getByRole("button", { name: /^Year/ })).toBeVisible();
+      }
+    });
+
+    test("every open list stays on screen", async ({ page }) => {
+      await openLibrary(page);
+      await revealAxes(page, width);
+
+      for (const axis of [/^Year/, /^People/, /^Location/]) {
+        await page.getByRole("button", { name: axis }).click();
+        const list = page.locator('[role="group"][aria-labelledby]').first();
+        await expect(list).toBeVisible();
+
+        const box = await list.boundingBox();
+        expect(box, "the list has no box").not.toBeNull();
+        expect(
+          box!.x,
+          "the list starts off the left edge",
+        ).toBeGreaterThanOrEqual(0);
+        expect(
+          box!.x + box!.width,
+          "the list runs off the right edge",
+        ).toBeLessThanOrEqual(width);
+
+        await page.keyboard.press("Escape");
+        await expect(list).toBeHidden();
+      }
+    });
+
+    test("a full set of picks does not widen the page", async ({ page }) => {
+      // The Filters button grows a badge as picks accumulate, which is exactly
+      // when a row that was tight enough empty stops being.
+      await openLibrary(
+        page,
+        "/?year=2019&year=2020&year=2021&person=Stephen&person=Michael",
+      );
+      await expectNoSidewaysScroll(page);
+
+      const controls = await visibleFilterControls(page);
+      for (const box of controls) {
+        expect(
+          box.right,
+          `${box.label} runs off the right edge`,
+        ).toBeLessThanOrEqual(width);
+      }
+    });
+  });
+}

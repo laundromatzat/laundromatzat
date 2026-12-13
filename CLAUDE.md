@@ -20,7 +20,7 @@ npm run preview      # serve the production build
 npm run lint         # ESLint, zero warnings allowed
 npx tsc --noEmit     # typecheck
 npm test             # Vitest
-npm run test:e2e     # Playwright
+npm run test:e2e     # Playwright, against a production build on :4175
 
 npm run add-video      # append a video from its Firebase download URL
 npm run check-media    # verify every thumbnail/video still serves bytes
@@ -29,6 +29,16 @@ npm run transcode-all  # do that for every video still lacking a streamUrl
 ```
 
 Pre-commit hooks (Husky + lint-staged) lint changed files.
+
+**e2e runs against the production build, not the dev server.** The two disagree
+about layout: the dev server builds CSS incrementally, so colliding Tailwind
+utilities (`w-full` and `w-auto` on one element) can resolve the other way round
+from the built file. That is how the Filters-button overlap shipped past every
+check. `playwright.config.ts` therefore runs `npm run build` and serves `dist/`
+on port 4175, and never adopts a server already running there.
+`tests/e2e/production-build.spec.ts` fails if someone points it back at the dev
+server, and `tests/e2e/layout.spec.ts` checks overlap and overflow at 320, 390,
+768 and 1280px. CI runs it as its own `e2e` job, Chromium only.
 
 ## Architecture
 
