@@ -7,6 +7,10 @@ on:
   pull_request:
   workflow_dispatch:
 
+# Nothing here writes to the repo, so the token only needs to read it.
+permissions:
+  contents: read
+
 jobs:
   build:
     runs-on: ubuntu-latest
