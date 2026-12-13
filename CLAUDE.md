@@ -38,7 +38,7 @@ check. `playwright.config.ts` therefore runs `npm run build` and serves `dist/`
 on port 4175, and never adopts a server already running there.
 `tests/e2e/production-build.spec.ts` fails if someone points it back at the dev
 server, and `tests/e2e/layout.spec.ts` checks overlap and overflow at 320, 390,
-768 and 1280px. CI does not run e2e yet.
+768 and 1280px. CI runs it as its own `e2e` job, Chromium only.
 
 ## Architecture
 
