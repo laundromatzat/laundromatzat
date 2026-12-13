@@ -59,4 +59,9 @@ const localStorageMock = (() => {
   };
 })();
 
-global.localStorage = localStorageMock as unknown as Storage;
+// jsdom now exposes localStorage as a getter-only property, so assigning to it
+// throws; define it instead. configurable keeps tests able to stub it again.
+Object.defineProperty(window, "localStorage", {
+  configurable: true,
+  value: localStorageMock as unknown as Storage,
+});
