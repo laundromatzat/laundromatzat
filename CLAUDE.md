@@ -142,6 +142,30 @@ Stack: React 19, React Router 7, TypeScript, TailwindCSS 3.4, Vite 6.
   or Cmd held. One list opens at a time; it stays open while picking and closes
   on Escape, a click elsewhere, or its button.
 
+## Gotchas
+
+Things that cost real time once; don't relearn them.
+
+- **Verify layout against a production build, never `npm run dev`.** Tailwind
+  utilities that collide on one element (`w-full` plus `w-auto`) are ordered
+  differently in the built CSS than in the dev server's. `npm run test:e2e` already
+  does this; for a one-off look use `npm run build && npm run preview`.
+- **CI and deploy run on Node 22.** vitest 5 needs `Map.groupBy`, which Node 20
+  lacks. Workflows set `permissions: contents: read`; keep any new job on it.
+- **Test setup defines `localStorage` rather than assigning it** (`tests/setup.ts`):
+  jsdom exposes it as a getter-only property and an assignment throws.
+- **The cloud sandbox has one Chromium at `/opt/pw-browsers/chromium`** and no
+  outbound media network, so the e2e specs assert `toBeAttached`, not
+  `toBeVisible`, for video. To run the suite there, use a throwaway config that
+  spreads `playwright.config.ts` and overrides `projects` with a single chromium
+  project using `launchOptions.executablePath`; don't commit it.
+- **Never `pkill -f` in the sandbox**; it matches and kills your own shell.
+- **Firebase download tokens in `projects.json` are public by design.** The repo
+  is public and the tokens are the delivery mechanism, so never put anything
+  private in that bucket.
+- **Mojibake in `projects.json`** (`mÃ¡gnifica`) is UTF-8 read as Latin-1; repair
+  it at the byte level and keep the file UTF-8.
+
 ## External connections
 
 The site needs no API keys. Its one dependency is the Firebase Storage bucket
