@@ -13,6 +13,7 @@ import "./index.css";
 import ErrorBoundary from "@/components/ErrorBoundary";
 import VideosPage from "@/pages/VideosPage";
 import NotFoundPage from "@/pages/NotFoundPage";
+import LatestVideoRedirect from "@/pages/LatestVideoRedirect";
 
 /** Redirects the legacy /videos/:slug permalinks onto /vids/:slug. */
 function LegacyVideoRedirect(): React.ReactNode {
@@ -28,6 +29,8 @@ const router = createBrowserRouter([
     children: [
       // The video library is the whole site, so it lives at the root.
       { index: true, element: <VideosPage /> },
+      // Always the newest video; ranks above :slug as a static segment.
+      { path: "vids/latest", element: <LatestVideoRedirect /> },
       { path: "vids/:slug", element: <VideosPage /> },
       // Legacy paths from the old multi-section site.
       { path: "vids", element: <Navigate to="/" replace /> },

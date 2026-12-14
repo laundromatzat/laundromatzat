@@ -27,3 +27,17 @@ export function findProjectBySlug(
 
   return projects.find((p) => getProjectSlug(p) === normalizedSlug);
 }
+
+/**
+ * `/vids/latest` always points at the newest video. It is a route of its own,
+ * so a video whose title slugifies to "latest" could never be reached at it.
+ */
+export const LATEST_SLUG = "latest";
+
+/** The slug of the first video in a newest-first list, if there is one. */
+export function getLatestProjectSlug(
+  projectsNewestFirst: Project[],
+): string | undefined {
+  const latest = projectsNewestFirst[0];
+  return latest ? getProjectSlug(latest) : undefined;
+}

@@ -95,6 +95,10 @@ Stack: React 19, React Router 7, TypeScript, TailwindCSS 3.4, Vite 6.
   per-component CSS files.
 - Routing: `/` is the library; `/vids/:slug` deep-links one video. Slugs are
   derived from titles, so renaming a video changes its URL.
+- `/vids/latest` redirects to the video with the newest `date`, worked out at
+  load time, so adding a newer video moves it with no code change. "latest" is
+  therefore a reserved slug. `scripts/prerender.mjs` also writes
+  `dist/vids/latest/` with the newest video's tags so the link unfurls.
 - `npm run build` runs `scripts/prerender.mjs` and then copies `index.html` to
   `404.html`, in that order. Prerendering writes a static page per video so a
   shared link unfurls with the right thumbnail; the `404.html` copy makes deep
