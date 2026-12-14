@@ -29,6 +29,9 @@ export const SITE_TITLE = "Music Videos";
 export const SITE_DESCRIPTION =
   "Road films, holiday epics, and family travelogues spanning two decades.";
 
+/** Mirrors LATEST_SLUG in src/utils/slugs.ts. */
+export const LATEST_SLUG = "latest";
+
 /** Mirrors src/utils/slugs.ts. */
 export function slugify(text) {
   return String(text)
@@ -198,7 +201,8 @@ async function main() {
     "utf8",
   );
 
-  const seen = new Set();
+  // "latest" is reserved for the /vids/latest redirect below.
+  const seen = new Set([LATEST_SLUG]);
   const sitemapEntries = [buildSocialMetadata(ordered)];
   let written = 0;
 
@@ -226,6 +230,21 @@ async function main() {
     await fs.writeFile(path.join(DIST, "vids", `${slug}.html`), html, "utf8");
     sitemapEntries.push(metadata);
     written += 1;
+  }
+
+  // /vids/latest: the client router redirects it to the newest video, but an
+  // unfurler never runs the app, so give it the newest video's tags directly.
+  // Its canonical names the real /vids/<slug>, and it stays out of the sitemap
+  // because it is an alias, not a page of its own.
+  const latest = ordered.find((project) => slugify(project.title));
+  if (latest) {
+    const html = injectHead(
+      shellHtml,
+      renderHeadTags(buildSocialMetadata(ordered, latest), siteUrl),
+    );
+    await fs.mkdir(path.join(DIST, "vids", LATEST_SLUG), { recursive: true });
+    await fs.writeFile(path.join(DIST, "vids", LATEST_SLUG, "index.html"), html, "utf8");
+    await fs.writeFile(path.join(DIST, "vids", `${LATEST_SLUG}.html`), html, "utf8");
   }
 
   await fs.writeFile(
