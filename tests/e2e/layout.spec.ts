@@ -89,6 +89,18 @@ async function expectNoSidewaysScroll(page: Page) {
   );
 }
 
+/** Whether a press at the middle of this element would land on it. */
+async function isOnTopAtCentre(target: Locator): Promise<boolean> {
+  return target.evaluate((el) => {
+    const r = el.getBoundingClientRect();
+    const hit = document.elementFromPoint(
+      r.left + r.width / 2,
+      r.top + r.height / 2,
+    );
+    return hit !== null && el.contains(hit);
+  });
+}
+
 for (const { name, width, height } of VIEWPORTS) {
   test.describe(`${name} (${width}px)`, () => {
     test.use({ viewport: { width, height } });
@@ -184,18 +196,55 @@ for (const { name, width, height } of VIEWPORTS) {
         ).toBeLessThanOrEqual(width);
       }
     });
-  });
-}
 
-/** Whether a press at the middle of this element would land on it. */
-async function isOnTopAtCentre(target: Locator): Promise<boolean> {
-  return target.evaluate((el) => {
-    const r = el.getBoundingClientRect();
-    const hit = document.elementFromPoint(
-      r.left + r.width / 2,
-      r.top + r.height / 2,
-    );
-    return hit !== null && el.contains(hit);
+    test("the player's arrows sit at either side of a full-width video", async ({
+      page,
+    }) => {
+      // The arrows once took part in the row's layout instead of floating over
+      // it: both ended up at the right edge, Next clipped away, and the video
+      // pushed off the left with its play button.
+      await page.goto("/vids/sea-of-love");
+      const dialog = page.getByRole("dialog");
+      const video = dialog.locator("video");
+      const previous = dialog.getByRole("button", { name: "Previous video" });
+      const next = dialog.getByRole("button", { name: "Next video" });
+      await expect(video).toBeAttached();
+
+      const stage = (await video.locator("..").boundingBox())!;
+      const picture = (await video.boundingBox())!;
+      expect(
+        Math.abs(picture.x - stage.x),
+        "the video is not flush with the left of its frame",
+      ).toBeLessThanOrEqual(1);
+      expect(
+        Math.abs(picture.width - stage.width),
+        "the video does not fill its frame",
+      ).toBeLessThanOrEqual(1);
+
+      const middle = stage.x + stage.width / 2;
+      const left = (await previous.boundingBox())!;
+      const right = (await next.boundingBox())!;
+      expect(left.x, "Previous is cut off").toBeGreaterThanOrEqual(stage.x);
+      expect(left.x + left.width, "Previous is not on the left").toBeLessThan(
+        middle,
+      );
+      expect(right.x, "Next is not on the right").toBeGreaterThan(middle);
+      expect(right.x + right.width, "Next is cut off").toBeLessThanOrEqual(
+        stage.x + stage.width,
+      );
+
+      for (const arrow of [previous, next]) {
+        expect(
+          await isOnTopAtCentre(arrow),
+          "something is painted over an arrow",
+        ).toBe(true);
+      }
+
+      await next.click();
+      await expect(page).not.toHaveURL(/sea-of-love/);
+      await previous.click();
+      await expect(page).toHaveURL(/sea-of-love/);
+    });
   });
 }
 

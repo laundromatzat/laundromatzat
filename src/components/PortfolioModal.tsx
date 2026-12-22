@@ -207,16 +207,21 @@ function PortfolioModal({
   const headingId = `player-title-${project.id}`;
   const positionLabel = `${currentIndex + 1} of ${projects.length}`;
 
+  // Plain buttons, not AuraButton: its own `relative`, padding and colours tie
+  // with the ones here on specificity, and winning is down to the order Tailwind
+  // emits them. `relative` beat `absolute`, which put both arrows in the row
+  // beside the video and shoved it out of its frame.
   const pagingButton = (direction: "left" | "right") =>
     clsx(
-      "absolute top-1/2 -translate-y-1/2 z-10",
-      "h-11 w-11 min-h-[2.75rem] rounded-full p-0",
-      "bg-black/50 text-white border-transparent",
-      "hover:bg-black/80 hover:scale-105",
-      "focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-0",
-      // Visible by default so touch devices, which never hover, can still page;
-      // faded back on pointers that can hover, and always shown on focus.
-      "opacity-100 md:opacity-0 md:group-hover:opacity-100 md:focus-visible:opacity-100",
+      "absolute top-1/2 z-10 -translate-y-1/2",
+      "flex h-11 w-11 items-center justify-center rounded-full",
+      "bg-black/50 text-white hover:scale-105 hover:bg-black/80",
+      "focus:outline-none focus-visible:ring-2 focus-visible:ring-white",
+      // Faded back only where the pointer can hover to bring them back. A
+      // tablet is wide but never hovers, so this asks about hover, not width.
+      "[@media(hover:hover)]:opacity-0",
+      "[@media(hover:hover)]:group-hover:opacity-100",
+      "[@media(hover:hover)]:focus-visible:opacity-100",
       "aura-transition",
       direction === "left" ? "left-2 sm:left-3" : "right-2 sm:right-3",
     );
@@ -357,20 +362,22 @@ function PortfolioModal({
               </div>
             ) : null}
 
-            <AuraButton
-              variant="ghost"
+            <button
+              type="button"
               onClick={onPrev}
               className={pagingButton("left")}
               aria-label="Previous video"
-              icon={<ChevronIcon direction="left" className="h-6 w-6" />}
-            />
-            <AuraButton
-              variant="ghost"
+            >
+              <ChevronIcon direction="left" className="h-6 w-6" />
+            </button>
+            <button
+              type="button"
               onClick={onNext}
               className={pagingButton("right")}
               aria-label="Next video"
-              icon={<ChevronIcon direction="right" className="h-6 w-6" />}
-            />
+            >
+              <ChevronIcon direction="right" className="h-6 w-6" />
+            </button>
           </div>
 
           <div className="px-4 sm:px-6 py-3 sm:py-4 text-aura-text-secondary text-sm sm:text-base pb-[max(0.75rem,env(safe-area-inset-bottom))]">
