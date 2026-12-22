@@ -84,20 +84,20 @@ export const AuraButton = React.forwardRef<HTMLButtonElement, AuraButtonProps>(
       secondary: clsx(
         "bg-aura-surface text-aura-text-primary border-aura-border",
         "hover:bg-aura-surface-elevated hover:border-aura-accent",
-        "focus:ring-aura-accent",
+        "focus:ring-aura-text-primary",
         "shadow-aura-sm hover:shadow-aura-md",
       ),
       accent: clsx(
         "bg-aura-accent text-aura-text-primary border-aura-accent",
         "hover:bg-aura-accent-hover hover:border-aura-accent-hover",
-        "focus:ring-aura-accent",
+        "focus:ring-aura-text-primary",
         // Premium gold glow effect (cookbook: high-impact moments)
         "shadow-aura-md hover:shadow-[0_0_25px_rgba(201,169,98,0.25)]",
       ),
       ghost: clsx(
         "bg-transparent text-aura-text-secondary border-transparent",
         "hover:bg-aura-accent-light hover:text-aura-text-primary",
-        "focus:ring-aura-accent",
+        "focus:ring-aura-text-primary",
       ),
       danger: clsx(
         "bg-aura-error text-white border-aura-error",

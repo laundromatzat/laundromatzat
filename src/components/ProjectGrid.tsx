@@ -112,7 +112,7 @@ function ProjectGrid({
 
       {projects.length === 0 ? (
         emptyState || (
-          <div className="rounded-radius-md border border-brand-surface-highlight/60 bg-brand-secondary/40 px-6 py-8 text-center text-brand-text-secondary">
+          <div className="rounded-2xl border border-aura-border bg-aura-surface px-6 py-10 text-center text-aura-text-secondary">
             No projects match the selected filters yet.
           </div>
         )

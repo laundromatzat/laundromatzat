@@ -1,6 +1,12 @@
 import React from "react";
 import { NavLink } from "react-router-dom";
 
+function scrollToTop() {
+  // The stylesheet's reduced-motion rule does not reach a scripted scroll.
+  const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  window.scrollTo({ top: 0, behavior: reduceMotion ? "auto" : "smooth" });
+}
+
 function Header(): React.ReactNode {
   return (
     <header className="fixed top-0 left-0 right-0 z-nav bg-aura-bg/90 backdrop-blur-md py-4 shadow-sm">
@@ -11,7 +17,7 @@ function Header(): React.ReactNode {
         <NavLink
           to="/"
           className="text-2xl sm:text-3xl font-display font-medium tracking-tight text-aura-text-primary"
-          onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
+          onClick={scrollToTop}
         >
           laundromatzat.com
         </NavLink>

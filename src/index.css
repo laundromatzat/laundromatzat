@@ -13,6 +13,16 @@
   h3 {
     @apply font-serif;
   }
+
+  /* Things still change state, they just stop travelling to get there. */
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation: none !important;
+      transition: none !important;
+    }
+  }
 }
 
 /* ============================================
