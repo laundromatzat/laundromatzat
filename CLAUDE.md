@@ -116,6 +116,11 @@ Stack: React 19, React Router 7, TypeScript, TailwindCSS 3.4, Vite 6.
   focus handling, keyboard, states, paging -- is ours.
 - **Stacking order is named in `tailwind.config.ts`**: `z-nav` (header), then
   `z-skip-link`, then `z-modal` (player). Use those rather than a raw number.
+- **Use only palette colours that `tailwind.config.ts` defines**, and keep small
+  text at 4.5:1 and focus rings at 3:1. `tests/utils/contrast.test.ts` checks the
+  pairs in use. `aura-accent` is too faint for a focus ring.
+- `src/index.css` stops all animation and transition under reduced motion. A
+  scroll or animation started from script has to check the setting itself.
 - `App.tsx` moves focus to `<main>` on navigation, but not on first load, where
   it would put the first Tab past the skip link. It also skips it while a
   `[role="dialog"][aria-modal="true"]` is open: paging the player changes the

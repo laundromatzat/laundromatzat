@@ -248,3 +248,18 @@ test("the first Tab reveals the skip link above the header", async ({
   await expect(page.locator("#main-content")).toBeFocused();
   await expect(skipLink).not.toBeInViewport();
 });
+
+test("reduced motion stops transitions", async ({ page }) => {
+  const cardTransition = () =>
+    page
+      .locator('[data-testid="project-grid"] [role="button"]')
+      .first()
+      .evaluate((card) => getComputedStyle(card).transitionProperty);
+
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await openLibrary(page);
+  expect(await cardTransition()).toBe("all");
+
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  expect(await cardTransition()).toBe("none");
+});
