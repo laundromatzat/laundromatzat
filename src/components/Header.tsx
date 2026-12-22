@@ -3,7 +3,7 @@ import { NavLink } from "react-router-dom";
 
 function Header(): React.ReactNode {
   return (
-    <header className="fixed top-0 left-0 right-0 z-[2001] bg-aura-bg/90 backdrop-blur-md py-4 shadow-sm">
+    <header className="fixed top-0 left-0 right-0 z-nav bg-aura-bg/90 backdrop-blur-md py-4 shadow-sm">
       <nav
         aria-label="Primary"
         className="max-w-[1800px] mx-auto px-4 sm:px-8 flex items-center justify-between"

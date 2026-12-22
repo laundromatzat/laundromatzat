@@ -222,7 +222,9 @@ function PortfolioModal({
     );
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center">
+    // !mt-0: the page spaces its children with space-y, which would otherwise
+    // push this overlay down and leave a strip of header above it.
+    <div className="fixed inset-0 z-modal !mt-0 flex items-center justify-center">
       <div
         className="absolute inset-0 bg-aura-text-primary/70 backdrop-blur-sm"
         onClick={onClose}

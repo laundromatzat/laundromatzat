@@ -186,6 +186,8 @@ const config: Config = {
       },
       zIndex: {
         nav: "1200",
+        // Over the header it covers, under the player that covers everything.
+        "skip-link": "1300",
         fab: "1350",
         modal: "1400",
       },
