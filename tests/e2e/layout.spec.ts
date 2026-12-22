@@ -217,6 +217,13 @@ test.describe("phone on its side (844x390)", () => {
       "something is painted over the Close button",
     ).toBe(true);
 
+    // The page's own spacing once pushed the overlay down, leaving a strip of
+    // header showing, and clickable, along the top.
+    const headerShowsAtTop = await page.evaluate(
+      () => document.elementFromPoint(100, 2)?.closest("header") !== null,
+    );
+    expect(headerShowsAtTop, "the overlay stops short of the top").toBe(false);
+
     await close.click();
     await expect(dialog).toBeHidden();
   });
