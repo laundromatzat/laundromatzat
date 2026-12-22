@@ -114,7 +114,10 @@ Stack: React 19, React Router 7, TypeScript, TailwindCSS 3.4, Vite 6.
   fullscreen, Picture-in-Picture, AirPlay and the system caption menu, none of
   which a custom control bar gets for free. Everything around the controls --
   focus handling, keyboard, states, paging -- is ours.
-- `App.tsx` moves focus to `<main>` on navigation, but skips it while a
+- **Stacking order is named in `tailwind.config.ts`**: `z-nav` (header), then
+  `z-skip-link`, then `z-modal` (player). Use those rather than a raw number.
+- `App.tsx` moves focus to `<main>` on navigation, but not on first load, where
+  it would put the first Tab past the skip link. It also skips it while a
   `[role="dialog"][aria-modal="true"]` is open: paging the player changes the
   URL every step and would otherwise drag focus out of the dialog.
 - **Filters live in the URL** (`?year=`, `?person=`, `?location=`), so a narrowed

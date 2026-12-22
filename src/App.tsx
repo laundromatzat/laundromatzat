@@ -5,8 +5,17 @@ import Header from "@/components/Header";
 function App(): React.ReactNode {
   const mainRef = useRef<HTMLElement | null>(null);
   const location = useLocation();
+  const lastPathname = useRef(location.pathname);
 
   useEffect(() => {
+    // Only a change of page moves focus. On the first load the browser already
+    // announces the page, and starting inside <main> would put the first Tab
+    // past the skip link and the header.
+    if (lastPathname.current === location.pathname) {
+      return;
+    }
+    lastPathname.current = location.pathname;
+
     const mainElement = mainRef.current;
     if (!mainElement) {
       return;
@@ -32,7 +41,11 @@ function App(): React.ReactNode {
 
   return (
     <div className="min-h-screen overflow-x-hidden bg-aura-bg font-sans text-aura-text-primary selection:bg-aura-accent selection:text-aura-text-primary">
-      <a className="skip-link" href="#main-content">
+      {/* Parked above the top edge rather than hidden, so Tab can reach it. */}
+      <a
+        className="fixed left-4 top-3 z-skip-link -translate-y-20 rounded-radius-sm bg-aura-text-primary px-4 py-2 font-medium text-aura-surface focus:translate-y-0"
+        href="#main-content"
+      >
         Skip to main content
       </a>
       <Header />

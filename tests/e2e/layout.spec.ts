@@ -1,4 +1,4 @@
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect, type Locator, type Page } from "@playwright/test";
 
 /**
  * Layout checks that only mean something against the production build.
@@ -186,3 +186,58 @@ for (const { name, width, height } of VIEWPORTS) {
     });
   });
 }
+
+/** Whether a press at the middle of this element would land on it. */
+async function isOnTopAtCentre(target: Locator): Promise<boolean> {
+  return target.evaluate((el) => {
+    const r = el.getBoundingClientRect();
+    const hit = document.elementFromPoint(
+      r.left + r.width / 2,
+      r.top + r.height / 2,
+    );
+    return hit !== null && el.contains(hit);
+  });
+}
+
+test.describe("phone on its side (844x390)", () => {
+  test.use({ viewport: { width: 844, height: 390 } });
+
+  test("the header does not cover the player's Close button", async ({
+    page,
+  }) => {
+    // The header once sat above the overlay. Only a short screen shows it: a
+    // taller one centres the dialog clear of the header.
+    await page.goto("/vids/sea-of-love");
+    const dialog = page.getByRole("dialog");
+    const close = dialog.getByRole("button", { name: "Close" });
+    await expect(close).toBeVisible();
+
+    expect(
+      await isOnTopAtCentre(close),
+      "something is painted over the Close button",
+    ).toBe(true);
+
+    await close.click();
+    await expect(dialog).toBeHidden();
+  });
+});
+
+test("the first Tab reveals the skip link above the header", async ({
+  page,
+}) => {
+  await openLibrary(page);
+  const skipLink = page.getByRole("link", { name: "Skip to main content" });
+  await expect(skipLink).not.toBeInViewport();
+
+  await page.keyboard.press("Tab");
+  await expect(skipLink).toBeFocused();
+  await expect(skipLink).toBeInViewport({ ratio: 1 });
+  expect(
+    await isOnTopAtCentre(skipLink),
+    "the skip link is behind something",
+  ).toBe(true);
+
+  await page.keyboard.press("Enter");
+  await expect(page.locator("#main-content")).toBeFocused();
+  await expect(skipLink).not.toBeInViewport();
+});

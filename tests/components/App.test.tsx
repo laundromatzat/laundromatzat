@@ -37,23 +37,32 @@ async function settleFrames() {
 
 describe("App focus management", () => {
   it("focuses main on navigation so a screen reader announces the new page", async () => {
-    const { container } = renderApp(<p>Page body</p>);
-    const main = container.querySelector("main");
+    const { container, router } = renderApp(<p>Page body</p>);
+    await router.navigate("/other");
 
+    const main = container.querySelector("main");
     await waitFor(() => expect(document.activeElement).toBe(main));
+  });
+
+  it("leaves focus at the top on first load so Tab reaches the skip link", async () => {
+    renderApp(<p>Page body</p>);
+    await settleFrames();
+
+    expect(document.activeElement).toBe(document.body);
   });
 
   it("leaves focus alone while a modal dialog is open", async () => {
     // The player changes the URL on every paging step; stealing focus back to
     // <main> each time would drop the visitor behind the overlay.
-    const { container } = renderApp(
-      <div role="dialog" aria-modal="true" aria-label="Player" tabIndex={-1}>
-        <button type="button">Close</button>
-      </div>,
-    );
-
-    const dialog = container.querySelector('[role="dialog"]') as HTMLElement;
+    const { container, router } = renderApp(<p>Page body</p>);
+    const dialog = document.createElement("div");
+    dialog.setAttribute("role", "dialog");
+    dialog.setAttribute("aria-modal", "true");
+    dialog.tabIndex = -1;
+    container.append(dialog);
     dialog.focus();
+
+    await router.navigate("/other");
     await settleFrames();
 
     expect(document.activeElement).toBe(dialog);
@@ -69,8 +78,6 @@ describe("App focus management", () => {
         <input type="checkbox" /> 2020
       </label>,
     );
-    await waitFor(() => expect(document.activeElement).toBe(container.querySelector("main")));
-
     const box = container.querySelector("input") as HTMLInputElement;
     box.focus();
     await router.navigate("/?year=2020", { replace: true });
