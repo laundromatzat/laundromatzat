@@ -37,7 +37,14 @@ describe("palette contrast", () => {
   const text = ["aura-text-primary", "aura-text-secondary", "aura-text-tertiary"];
   const pairs = text.flatMap((ink) => GROUNDS.map((ground) => [ink, ground]));
 
-  it.each([...pairs, ["timber-700", "aura-error-light"]])(
+  // Status colours sit on the page, on a card, or on their own light ground.
+  const statuses = ["aura-success", "aura-warning"].flatMap((status) =>
+    ["aura-bg", "aura-surface", "aura-surface-elevated", `${status}-light`].map(
+      (ground) => [status, ground],
+    ),
+  );
+
+  it.each([...pairs, ...statuses, ["timber-700", "aura-error-light"]])(
     "%s is readable as small text on %s",
     (ink, ground) => {
       expect(contrast(ink, ground)).toBeGreaterThanOrEqual(4.5);

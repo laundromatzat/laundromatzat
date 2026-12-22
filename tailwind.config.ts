@@ -41,9 +41,9 @@ const config: Config = {
         "aura-border-light": "#F0EDE5",
 
         // Semantic Colors
-        "aura-success": "#567d65",
+        "aura-success": "#4c6f5a",
         "aura-success-light": "#e3ebe6",
-        "aura-warning": "#a88160",
+        "aura-warning": "#846448",
         "aura-warning-light": "#f3efe9",
         "aura-error": "#9a6e51",
         "aura-error-light": "#faf7f5",
