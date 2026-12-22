@@ -102,7 +102,7 @@ function VideosPage(): React.ReactNode {
       />
 
       <h1 className="text-2xl font-medium leading-tight tracking-tight text-aura-text-primary sm:text-3xl">
-        Music videos by Stephen, Michael, and friends
+        welcome to the laundromat.
       </h1>
 
       <FilterBar

@@ -33,9 +33,9 @@ describe("VideosPage filtering", () => {
     vi.spyOn(HTMLMediaElement.prototype, "load").mockImplementation(() => undefined);
   });
 
-  it("says whose videos these are in the page's one top heading", () => {
+  it("greets the visitor in the page's one top heading", () => {
     renderPage();
-    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(/music videos by/i);
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("welcome to the laundromat.");
   });
 
   it("shows the whole library by default", () => {
