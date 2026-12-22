@@ -33,6 +33,11 @@ describe("VideosPage filtering", () => {
     vi.spyOn(HTMLMediaElement.prototype, "load").mockImplementation(() => undefined);
   });
 
+  it("says whose videos these are in the page's one top heading", () => {
+    renderPage();
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(/music videos by/i);
+  });
+
   it("shows the whole library by default", () => {
     renderPage();
     expect(cardCount()).toBe(VIDEOS.length);
@@ -193,6 +198,46 @@ describe("VideosPage filtering", () => {
     await waitFor(() => expect(cardCount()).toBe(expected));
   });
 
+  it("picks a whole region from its heading, and unpicks it again", async () => {
+    const user = userEvent.setup();
+    renderPage();
+    const { list } = await openAxis(user, /^Location/);
+    const europe = within(list).getByRole("checkbox", { name: "All Europe" });
+    const places = ["Austria", "Iceland", "Madrid", "Scotland"];
+
+    await user.click(europe);
+    await waitFor(() =>
+      expect(cardCount()).toBe(VIDEOS.filter((v) => places.includes(v.location ?? "")).length),
+    );
+    expect(europe).toBeChecked();
+
+    // Dropping one place leaves the heading neither on nor off.
+    await user.click(within(list).getByRole("checkbox", { name: "Iceland" }));
+    await waitFor(() => expect(europe).toBePartiallyChecked());
+
+    await user.click(europe);
+    await waitFor(() => expect(europe).toBeChecked());
+    await user.click(europe);
+    await waitFor(() => expect(cardCount()).toBe(VIDEOS.length));
+  });
+
+  it("covers the regions inside a country from the country's heading", async () => {
+    const user = userEvent.setup();
+    renderPage();
+    const { list } = await openAxis(user, /^Location/);
+
+    await user.click(within(list).getByRole("checkbox", { name: "All United States" }));
+
+    for (const region of ["All West", "All Southwest", "All East"]) {
+      await waitFor(() =>
+        expect(within(list).getByRole("checkbox", { name: region })).toBeChecked(),
+      );
+    }
+    // Shares Seattle and Vancouver with West, and nothing else.
+    expect(within(list).getByRole("checkbox", { name: "All Canada" })).toBePartiallyChecked();
+    expect(within(list).getByRole("checkbox", { name: "All Europe" })).not.toBeChecked();
+  });
+
   it("closes a list with Escape and hands focus back to its button", async () => {
     const user = userEvent.setup();
     renderPage();
@@ -319,7 +364,6 @@ describe("VideosPage filtering", () => {
         .filter((name) => name && !name.includes(":") && name.startsWith(group));
 
     const { list } = await openAxis(user, /^Location/);
-    const headings = [...list.querySelectorAll("p")];
     const controls = [
       screen.getByRole("button", { name: /^filters/i }),
       screen.getByRole("button", { name: /^Year/ }),
@@ -328,7 +372,6 @@ describe("VideosPage filtering", () => {
       ...within(list)
         .getAllByRole("checkbox")
         .map((box) => box.closest("label")!),
-      ...headings,
     ];
 
     for (const control of controls) {
@@ -396,10 +439,8 @@ describe("VideosPage filtering", () => {
     // `q=a` is a dead search parameter from an old link; `year` is live.
     const router = renderPage(`/?year=${VIDEOS[0].year}&q=a`);
 
-    // The card itself carries the handler; the <li> around it does not, and a
-    // click on an ancestor never reaches a descendant's listener.
     await user.click(
-      within(screen.getByTestId("project-grid")).getAllByRole("button")[0],
+      within(screen.getByTestId("project-grid")).getAllByRole("link")[0],
     );
 
     await waitFor(() => expect(router.state.location.pathname).toMatch(/^\/vids\//));

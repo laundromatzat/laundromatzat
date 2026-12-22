@@ -278,6 +278,31 @@ test.describe("phone on its side (844x390)", () => {
   });
 });
 
+test("anywhere on a card opens it, and closing returns to the same place", async ({
+  page,
+}) => {
+  await openLibrary(page);
+  const card = page.getByTestId("project-grid").locator("li").nth(12);
+  await card.scrollIntoViewIfNeeded();
+  const before = await page.evaluate(() => window.scrollY);
+  expect(before).toBeGreaterThan(0);
+
+  // Its top left corner, which is thumbnail: the link is only the title.
+  await card.click({ position: { x: 20, y: 20 } });
+  await expect(page.getByRole("dialog")).toBeVisible();
+
+  for (const name of ["Copy link to this video", "Close"]) {
+    const box = (await page.getByRole("button", { name }).boundingBox())!;
+    expect(Math.min(box.width, box.height), `${name} is small`).toBeGreaterThanOrEqual(44);
+  }
+
+  await page.getByRole("button", { name: "Close" }).click();
+  await expect(page.getByRole("dialog")).toBeHidden();
+  await expect
+    .poll(() => page.evaluate(() => window.scrollY))
+    .toBe(before);
+});
+
 test("the first Tab reveals the skip link above the header", async ({
   page,
 }) => {
@@ -301,7 +326,7 @@ test("the first Tab reveals the skip link above the header", async ({
 test("reduced motion stops transitions", async ({ page }) => {
   const cardTransition = () =>
     page
-      .locator('[data-testid="project-grid"] [role="button"]')
+      .locator('[data-testid="project-grid"] article > div')
       .first()
       .evaluate((card) => getComputedStyle(card).transitionProperty);
 

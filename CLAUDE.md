@@ -145,6 +145,12 @@ Stack: React 19, React Router 7, TypeScript, TailwindCSS 3.4, Vite 6.
   hidden, so Midwest can wait in the data. A location the file does not mention
   is never lost: it appears under "Other" until someone files it. Adding a video
   somewhere new is a content edit to this file, like adding a person.
+- **A region's heading is a checkbox too**: it picks every place under it, and
+  shows as half-ticked when only some are. It writes each place into the URL
+  rather than a region parameter, so there is still only `?location=`.
+- **A card is a real link** (`ProjectCard.tsx`), so it opens in a new tab. The
+  link is the title, stretched over the card with `::after`; don't position
+  anything between it and `AuraCard`.
 - **Tags are data, not display.** The site shows them nowhere and there is no
   tag filter or search, but they stay in `projects.json` because People reads
   names from them.
