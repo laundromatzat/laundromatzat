@@ -6,7 +6,7 @@ import { useFocusTrap } from "@/hooks/useFocusTrap";
 import { usePlayerShortcuts } from "@/hooks/usePlayerShortcuts";
 import { useRememberedVolume } from "@/hooks/useRememberedVolume";
 import { useScrollLock } from "@/hooks/useScrollLock";
-import { AuraButton } from "./aura";
+import { formatMonthYear } from "@/utils/projectDates";
 import { CloseIcon } from "./icons/CloseIcon";
 import { CopyIcon } from "./icons/CopyIcon";
 import { CheckIcon } from "./icons/CheckIcon";
@@ -26,6 +26,13 @@ type PlaybackState = "loading" | "ready" | "error";
 
 /** Horizontal travel, in px, that counts as a swipe rather than a tap. */
 const SWIPE_THRESHOLD = 60;
+
+/** Copy and Close: 44px square, colour left to each. */
+const HEADER_BUTTON = clsx(
+  "flex h-11 w-11 items-center justify-center rounded-xl aura-transition",
+  "hover:bg-aura-accent-light",
+  "focus:outline-none focus-visible:ring-2 focus-visible:ring-aura-text-primary",
+);
 
 function PortfolioModal({
   projects,
@@ -259,33 +266,35 @@ function PortfolioModal({
                 {project.title}
               </h2>
               <p className="text-xs sm:text-sm text-aura-text-secondary mt-0.5 sm:mt-1">
-                {[project.date, project.location, positionLabel]
+                {[formatMonthYear(project.date), project.location, positionLabel]
                   .filter(Boolean)
                   .join(" · ")}
               </p>
             </div>
             <div className="flex shrink-0 items-center gap-1 sm:gap-2">
-              <AuraButton
-                variant="ghost"
-                size="sm"
+              <button
+                type="button"
                 onClick={handleCopyUrl}
-                className={isCopied ? "text-aura-success" : ""}
+                className={clsx(
+                  HEADER_BUTTON,
+                  isCopied ? "text-aura-success" : "text-aura-text-secondary",
+                )}
                 aria-label={isCopied ? "Link copied" : "Copy link to this video"}
-                icon={
-                  isCopied ? (
-                    <CheckIcon className="h-5 w-5" />
-                  ) : (
-                    <CopyIcon className="h-5 w-5" />
-                  )
-                }
-              />
-              <AuraButton
-                variant="ghost"
-                size="sm"
+              >
+                {isCopied ? (
+                  <CheckIcon className="h-5 w-5" />
+                ) : (
+                  <CopyIcon className="h-5 w-5" />
+                )}
+              </button>
+              <button
+                type="button"
                 onClick={onClose}
+                className={clsx(HEADER_BUTTON, "text-aura-text-secondary")}
                 aria-label="Close"
-                icon={<CloseIcon className="h-6 w-6" />}
-              />
+              >
+                <CloseIcon className="h-6 w-6" />
+              </button>
             </div>
           </div>
 

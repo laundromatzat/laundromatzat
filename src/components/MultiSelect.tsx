@@ -19,8 +19,68 @@ interface MultiSelectProps {
 /** Above this many characters, a list of picks reads worse than a count. */
 const SUMMARY_LIMIT = 22;
 
+/**
+ * What a heading's checkbox stands for: its own places, plus those of the
+ * headings inside it ("United States" covers West, Southwest and East).
+ */
+function optionsUnder(sections: FacetSection[], index: number): Facet[] {
+  const { depth } = sections[index];
+  const under = new Map<string, Facet>();
+  for (let i = index; i < sections.length; i++) {
+    if (i > index && sections[i].depth <= depth) break;
+    for (const option of sections[i].options) under.set(option.value, option);
+  }
+  return [...under.values()];
+}
+
 function labelOf(option: Facet): string {
   return option.label ?? option.value;
+}
+
+/** A region's heading, which picks every place under it at once. */
+function HeadingCheckbox({
+  section,
+  under,
+  selected,
+  onToggle,
+}: {
+  section: FacetSection;
+  under: Facet[];
+  selected: string[];
+  onToggle: (values: string[]) => void;
+}): React.ReactNode {
+  const values = under.map((option) => option.value);
+  const pickedCount = values.filter((value) => selected.includes(value)).length;
+  const all = pickedCount === values.length;
+
+  return (
+    <label
+      className={clsx(
+        "flex cursor-pointer items-center gap-3 rounded-lg",
+        "min-h-[2.75rem] pr-3 text-xs uppercase tracking-wide",
+        "hover:bg-aura-accent-light",
+        section.depth === 0
+          ? "pl-3 font-semibold text-aura-text-primary"
+          : "pl-8 text-aura-text-secondary",
+      )}
+    >
+      <input
+        type="checkbox"
+        aria-label={`All ${section.heading}`}
+        checked={all}
+        // Some but not all: only settable from script, never from markup.
+        ref={(box) => {
+          if (box) box.indeterminate = pickedCount > 0 && !all;
+        }}
+        onChange={() => onToggle(values)}
+        className="h-4 w-4 shrink-0 accent-aura-text-primary"
+      />
+      <span className="flex-1">{section.heading}</span>
+      <span aria-hidden="true" className="text-aura-text-tertiary">
+        {under.reduce((total, option) => total + option.count, 0)}
+      </span>
+    </label>
+  );
 }
 
 /**
@@ -82,6 +142,14 @@ function MultiSelect({
         : [...selected, value],
     );
 
+  /** Pick everything under a heading, or unpick it all if it already is. */
+  const toggleAll = (values: string[]) =>
+    onChange(
+      values.every((value) => selected.includes(value))
+        ? selected.filter((picked) => !values.includes(picked))
+        : [...new Set([...selected, ...values])],
+    );
+
   // Read the picks back in the order the list shows them, by their labels.
   const labels = new Map<string, string>();
   for (const section of sections) {
@@ -140,24 +208,19 @@ function MultiSelect({
             "rounded-xl border border-aura-border bg-aura-surface p-1 shadow-aura-lg",
           )}
         >
-          {sections.map((section) => (
+          {sections.map((section, index) => (
             <div
               key={`${section.depth}:${section.heading}`}
               role={section.heading ? "group" : undefined}
               aria-label={section.heading || undefined}
             >
               {section.heading ? (
-                <p
-                  aria-hidden="true"
-                  className={clsx(
-                    "pr-3 pt-3 pb-1 uppercase tracking-wide",
-                    section.depth === 0
-                      ? "pl-3 text-xs font-semibold text-aura-text-primary"
-                      : "pl-6 text-[0.7rem] text-aura-text-tertiary",
-                  )}
-                >
-                  {section.heading}
-                </p>
+                <HeadingCheckbox
+                  section={section}
+                  under={optionsUnder(sections, index)}
+                  selected={selected}
+                  onToggle={toggleAll}
+                />
               ) : null}
 
               {section.options.map((option) => (
@@ -167,7 +230,7 @@ function MultiSelect({
                     "flex cursor-pointer items-center gap-3 rounded-lg",
                     "min-h-[2.75rem] pr-3 text-sm text-aura-text-primary",
                     "hover:bg-aura-accent-light",
-                    section.depth === 1 ? "pl-6" : "pl-3",
+                    section.heading ? (section.depth === 1 ? "pl-12" : "pl-8") : "pl-3",
                   )}
                 >
                   <input

@@ -43,6 +43,18 @@ export function parseYearMonth(value?: string | null): number | null {
   return null;
 }
 
+const MONTHS = [
+  "Jan", "Feb", "Mar", "Apr", "May", "Jun",
+  "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
+];
+
+/** "08/2026" as "Aug 2026". A date it cannot read comes back unchanged. */
+export function formatMonthYear(value: string): string {
+  const yearMonth = parseYearMonth(value);
+  if (yearMonth === null) return value;
+  return `${MONTHS[(yearMonth % 100) - 1]} ${Math.floor(yearMonth / 100)}`;
+}
+
 type Dated = {
   date?: string | null;
 };

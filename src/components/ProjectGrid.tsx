@@ -1,5 +1,4 @@
-import React, { useCallback, useEffect, useId, useMemo, useState } from "react";
-import clsx from "clsx";
+import React, { useCallback, useId, useMemo } from "react";
 import { Project } from "@/types";
 import { getProjectSlug } from "@/utils/slugs";
 import ProjectCard from "./ProjectCard";
@@ -7,35 +6,29 @@ import PortfolioModal from "./PortfolioModal";
 
 interface ProjectGridProps {
   projects: Project[];
-  gridClassName?: string;
-  emptyState?: React.ReactNode;
+  /** The address of one video's page, filters included. */
+  linkFor: (project: Project) => string;
+  /** The video open in the player, if any. */
   activeSlug?: string;
-  onSlugChange?: (slug: string | null) => void;
+  /** Paging the player, or closing it (null). Opening is a card's own link. */
+  onSlugChange: (slug: string | null) => void;
+  emptyState: React.ReactNode;
 }
 
 function ProjectGrid({
   projects,
-  gridClassName = "grid grid-cols-2 gap-6 md:grid-cols-2 lg:grid-cols-3",
-  emptyState,
+  linkFor,
   activeSlug,
   onSlugChange,
+  emptyState,
 }: ProjectGridProps): React.ReactNode {
-  // Internal state for uncontrolled usage
-  const [internalActiveIndex, setInternalActiveIndex] = useState<number | null>(
-    null
+  const activeIndex = useMemo(
+    () =>
+      activeSlug
+        ? projects.findIndex((project) => getProjectSlug(project) === activeSlug)
+        : -1,
+    [activeSlug, projects],
   );
-
-  const isControlled = typeof onSlugChange === "function";
-
-  // Derived active index based on mode
-  const activeIndex = useMemo(() => {
-    if (isControlled) {
-      if (!activeSlug) return null;
-      const index = projects.findIndex((p) => getProjectSlug(p) === activeSlug);
-      return index !== -1 ? index : null;
-    }
-    return internalActiveIndex;
-  }, [isControlled, activeSlug, projects, internalActiveIndex]);
 
   const announcementId = useId();
   const announcement = useMemo(() => {
@@ -50,54 +43,18 @@ function ProjectGrid({
     return `Showing ${projects.length} projects.`;
   }, [projects.length]);
 
-  useEffect(() => {
-    if (!isControlled) {
-      setInternalActiveIndex(null);
-    }
-  }, [projects, isControlled]);
+  const handleClose = useCallback(() => onSlugChange(null), [onSlugChange]);
 
-  const handleOpen = useCallback(
-    (index: number) => {
-      if (isControlled) {
-        onSlugChange(getProjectSlug(projects[index]));
-      } else {
-        setInternalActiveIndex(index);
-      }
+  const page = useCallback(
+    (step: 1 | -1) => {
+      if (activeIndex === -1) return;
+      const index = (activeIndex + step + projects.length) % projects.length;
+      onSlugChange(getProjectSlug(projects[index]));
     },
-    [isControlled, onSlugChange, projects]
+    [activeIndex, projects, onSlugChange],
   );
-
-  const handleClose = useCallback(() => {
-    if (isControlled) {
-      onSlugChange(null);
-    } else {
-      setInternalActiveIndex(null);
-    }
-  }, [isControlled, onSlugChange]);
-
-  const handlePrev = useCallback(() => {
-    if (activeIndex === null || projects.length === 0) return;
-
-    const previousIndex = (activeIndex - 1 + projects.length) % projects.length;
-
-    if (isControlled) {
-      onSlugChange(getProjectSlug(projects[previousIndex]));
-    } else {
-      setInternalActiveIndex(previousIndex);
-    }
-  }, [activeIndex, projects, isControlled, onSlugChange]);
-
-  const handleNext = useCallback(() => {
-    if (activeIndex === null || projects.length === 0) return;
-
-    const nextIndex = (activeIndex + 1) % projects.length;
-
-    if (isControlled) {
-      onSlugChange(getProjectSlug(projects[nextIndex]));
-    } else {
-      setInternalActiveIndex(nextIndex);
-    }
-  }, [activeIndex, projects, isControlled, onSlugChange]);
+  const handlePrev = useCallback(() => page(-1), [page]);
+  const handleNext = useCallback(() => page(1), [page]);
 
   return (
     <>
@@ -111,29 +68,22 @@ function ProjectGrid({
       </div>
 
       {projects.length === 0 ? (
-        emptyState || (
-          <div className="rounded-2xl border border-aura-border bg-aura-surface px-6 py-10 text-center text-aura-text-secondary">
-            No projects match the selected filters yet.
-          </div>
-        )
+        emptyState
       ) : (
         <ul
-          className={clsx("w-full max-w-full", gridClassName)}
+          className="grid w-full max-w-full grid-cols-2 gap-4 md:gap-6 lg:grid-cols-3"
           aria-describedby={announcementId}
           data-testid="project-grid"
         >
-          {projects.map((project, index) => (
+          {projects.map((project) => (
             <li key={project.id} className="h-full">
-              <ProjectCard
-                project={project}
-                onSelect={() => handleOpen(index)}
-              />
+              <ProjectCard project={project} to={linkFor(project)} />
             </li>
           ))}
         </ul>
       )}
 
-      {activeIndex !== null && projects.length > 0 ? (
+      {activeIndex !== -1 ? (
         <PortfolioModal
           projects={projects}
           currentIndex={activeIndex}

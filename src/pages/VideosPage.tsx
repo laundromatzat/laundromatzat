@@ -1,12 +1,13 @@
 import React, { useCallback, useMemo } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { Project } from "@/types";
 import { VIDEOS } from "@/constants";
 import ProjectGrid from "@/components/ProjectGrid";
 import PageMetadata from "@/components/PageMetadata";
 import FilterBar from "@/components/FilterBar";
 import { AuraButton } from "@/components/aura";
 import { compareProjectsByDateDesc } from "@/utils/projectDates";
-import { findProjectBySlug } from "@/utils/slugs";
+import { findProjectBySlug, getProjectSlug } from "@/utils/slugs";
 import { buildSocialMetadata } from "@/utils/socialMetadata";
 import {
   EMPTY_FILTERS,
@@ -65,15 +66,27 @@ function VideosPage(): React.ReactNode {
     [setSearchParams],
   );
 
-  const handleSlugChange = useCallback(
-    (newSlug: string | null) => {
+  const urlFor = useCallback(
+    (toSlug: string | null) => {
       // Rebuilt from the parsed filters rather than copied from the URL, so a
       // parameter the site no longer reads (an old `?q=`) does not linger.
       const query = searchParamsFromFilters(filters).toString();
       const suffix = query ? `?${query}` : "";
-      navigate(newSlug ? `/vids/${newSlug}${suffix}` : `/${suffix}`);
+      return toSlug ? `/vids/${toSlug}${suffix}` : `/${suffix}`;
     },
-    [navigate, filters],
+    [filters],
+  );
+
+  const linkFor = useCallback(
+    (project: Project) => urlFor(getProjectSlug(project)),
+    [urlFor],
+  );
+
+  const handleSlugChange = useCallback(
+    (newSlug: string | null) =>
+      // The grid behind the player keeps its place through paging and closing.
+      navigate(urlFor(newSlug), { preventScrollReset: true }),
+    [navigate, urlFor],
   );
 
   return (
@@ -88,6 +101,10 @@ function VideosPage(): React.ReactNode {
         videoUrl={metadata.videoUrl}
       />
 
+      <h1 className="text-2xl font-medium leading-tight tracking-tight text-aura-text-primary sm:text-3xl">
+        welcome to the laundromat.
+      </h1>
+
       <FilterBar
         filters={filters}
         onChange={handleFiltersChange}
@@ -100,6 +117,7 @@ function VideosPage(): React.ReactNode {
 
       <ProjectGrid
         projects={visible}
+        linkFor={linkFor}
         activeSlug={slug}
         onSlugChange={handleSlugChange}
         emptyState={

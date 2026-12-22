@@ -102,7 +102,7 @@ function FilterBar({
 
       <div
         id={panelId}
-        className={clsx("gap-3 sm:grid-cols-3", open ? "grid" : "hidden md:grid")}
+        className={clsx("gap-3 sm:grid-cols-3 md:max-w-3xl", open ? "grid" : "hidden md:grid")}
       >
         {years.length > 1 ? (
           <MultiSelect
