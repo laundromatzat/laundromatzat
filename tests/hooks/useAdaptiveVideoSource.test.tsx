@@ -46,13 +46,19 @@ class MockHls {
 
 vi.mock("hls.js/light", () => ({ default: MockHls }));
 
-/** A <video> whose canPlayType we control, since jsdom always returns "". */
-function makeVideo(nativeHls: boolean): HTMLVideoElement {
+/**
+ * A <video> whose HLS claims we control, since jsdom always returns "".
+ * `apple` adds the AirPlay picker, which only Safari and iOS have.
+ */
+function makeVideo(nativeHls: boolean, apple = nativeHls): HTMLVideoElement {
   const video = document.createElement("video");
   video.canPlayType = ((type: string) =>
     nativeHls && type === "application/vnd.apple.mpegurl"
       ? "maybe"
       : "") as HTMLVideoElement["canPlayType"];
+  if (apple) {
+    Object.assign(video, { webkitShowPlaybackTargetPicker: vi.fn() });
+  }
   video.load = vi.fn();
   setReadyState(video, 0);
   return video;
@@ -90,6 +96,29 @@ describe("useAdaptiveVideoSource", () => {
     expect(result.current).toBe("hls-native");
     expect(video.src).toBe(STREAM);
     expect(hlsInstances).toHaveLength(0);
+  });
+
+  it("uses hls.js in Chrome, which claims native HLS but cannot play it", async () => {
+    const video = makeVideo(true, false);
+    const { result } = renderHook(() =>
+      useAdaptiveVideoSource(video, { streamUrl: STREAM, fileUrl: FILE }),
+    );
+
+    await waitFor(() => expect(result.current).toBe("hls-mse"));
+    expect(hlsInstances[0].loadSource).toHaveBeenCalledWith(STREAM);
+    expect(video.src).not.toBe(STREAM);
+  });
+
+  it("tries native HLS when it is claimed and MSE is unavailable", async () => {
+    hlsSupported = false;
+    const video = makeVideo(true, false);
+    const { result } = renderHook(() =>
+      useAdaptiveVideoSource(video, { streamUrl: STREAM, fileUrl: FILE }),
+    );
+
+    await waitFor(() => expect(result.current).toBe("hls-native"));
+    video.dispatchEvent(new Event("error"));
+    await waitFor(() => expect(result.current).toBe("progressive"));
   });
 
   it("falls back to hls.js where the browser has no native HLS", async () => {

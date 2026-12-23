@@ -19,9 +19,20 @@ interface Options {
  */
 const HLS_STALL_TIMEOUT_MS = 12_000;
 
-function supportsNativeHls(video: HTMLVideoElement): boolean {
-  // Safari and iOS play HLS directly; every other browser needs MSE.
+function claimsNativeHls(video: HTMLVideoElement): boolean {
   return video.canPlayType("application/vnd.apple.mpegurl") !== "";
+}
+
+/**
+ * Whether to hand the playlist straight to the element.
+ *
+ * `canPlayType` alone is not enough: Chrome, on desktop and Android, answers
+ * "maybe" and then fails to play these streams. The AirPlay picker exists only
+ * in Apple's own media stack, which is the one that does play them -- and
+ * AirPlay is itself a reason to stay native there.
+ */
+function prefersNativeHls(video: HTMLVideoElement): boolean {
+  return claimsNativeHls(video) && "webkitShowPlaybackTargetPicker" in video;
 }
 
 /**
@@ -30,7 +41,8 @@ function supportsNativeHls(video: HTMLVideoElement): boolean {
  * Order of preference:
  *  1. the HLS playlist natively (Safari, iOS — no JS payload at all),
  *  2. the HLS playlist through hls.js, imported only when it is actually
- *     needed so the library never lands in the main bundle,
+ *     needed so the library never lands in the main bundle (a browser with no
+ *     MSE that still claims HLS gets a native attempt here instead),
  *  3. the progressive file, which is also the recovery path if HLS fails.
  *
  * Videos that have not been transcoded yet simply take path 3, so this is safe
@@ -38,8 +50,7 @@ function supportsNativeHls(video: HTMLVideoElement): boolean {
  *
  * Every HLS attempt is provisional. Both HLS paths can fail in ways the other
  * cannot -- hls.js reports a fatal error, while native HLS just fires `error`
- * on the element, and `canPlayType` is not a promise that playback will work:
- * Chrome on Android answers "maybe" for the HLS type and then cannot play it.
+ * on the element.
  * A stream can also stall silently, so a watchdog covers the case where
  * nothing arrives and nothing errors either. Whatever the shape of the
  * failure, the outcome is the same: take the progressive file, which is the
@@ -127,7 +138,7 @@ export function useAdaptiveVideoSource(
       return cleanUp;
     }
 
-    if (supportsNativeHls(video)) {
+    const playNatively = () => {
       // Nothing here reports failure except the element itself, so listen for
       // it. Without this a Safari visitor whose browser will not take the
       // playlist gets an error panel and no second chance.
@@ -138,6 +149,10 @@ export function useAdaptiveVideoSource(
       video.load();
       setKind("hls-native");
       armWatchdog();
+    };
+
+    if (prefersNativeHls(video)) {
+      playNatively();
       return cleanUp;
     }
 
@@ -146,7 +161,11 @@ export function useAdaptiveVideoSource(
         if (cancelled || usingFile) return;
 
         if (!Hls.isSupported()) {
-          fallBackToFile();
+          if (claimsNativeHls(video)) {
+            playNatively();
+          } else {
+            fallBackToFile();
+          }
           return;
         }
 

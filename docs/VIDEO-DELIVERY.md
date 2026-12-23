@@ -66,6 +66,11 @@ video's `streamUrl` when it has one, and:
 A video without a `streamUrl` keeps playing exactly as it does now, so this can
 be rolled out one video at a time.
 
+**TiK ToK's stream lives under `streams/space-oddity/`.** The two videos were
+crossed when they were transcoded. When the real Space Oddity is transcoded,
+pass a different `--slug` (say `space-oddity-film`) or its upload will overwrite
+the stream TiK ToK plays.
+
 ### The whole backlog in one command
 
 ```bash
@@ -294,8 +299,10 @@ final answer. Three things can go wrong and only one of them announces itself:
   dead player and no second chance, because the native branch returns before
   any of the hls.js recovery exists. This is the path every iPhone takes.
 - **Neither** -- the stream stalls silently. `canPlayType` is a guess, not a
-  promise: Chrome on Android answers "maybe" for the HLS type and then cannot
-  play it. A watchdog gives the stream 12 seconds to reach `readyState > 0`.
+  promise: Chrome, on desktop and Android, answers "maybe" for the HLS type
+  and then cannot play these streams. The hook therefore only goes native where
+  the AirPlay picker exists (Safari, iOS). Elsewhere it uses hls.js, and tries
+  native only if hls.js is unsupported. A watchdog gives the stream 12 seconds to reach `readyState > 0`.
 
 All three land in the same place: the progressive file, which is the source
 that worked before any of this existed. Bytes arriving disarms the watchdog but
