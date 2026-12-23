@@ -42,6 +42,22 @@ export function pendingVideos(projects) {
   return projects.filter((video) => video.projectUrl && !video.streamUrl);
 }
 
+/**
+ * The storage folder for a video's stream: its slug, unless another video
+ * already streams from there, since uploading would overwrite that stream.
+ */
+export function streamSlug(video, projects) {
+  const taken = (slug) =>
+    projects.some(
+      (other) =>
+        other.title !== video.title && other.streamUrl?.includes(`/streams%2F${slug}%2F`),
+    );
+  const base = slugify(video.title);
+  let slug = base;
+  for (let n = 2; taken(slug); n += 1) slug = `${base}-${n}`;
+  return slug;
+}
+
 function formatBytes(bytes) {
   if (!Number.isFinite(bytes) || bytes <= 0) return "unknown size";
   if (bytes >= 1024 ** 3) return `${(bytes / 1024 ** 3).toFixed(2)} GB`;
@@ -149,7 +165,7 @@ async function main() {
 
   try {
     for (const video of queue) {
-      const slug = slugify(video.title);
+      const slug = streamSlug(video, await readProjects());
       const outDir = path.join(workRoot, slug);
       console.log(`\n=== ${video.title} (${done + 1}/${queue.length}) ===`);
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import rawProjects from "@/data/projects.json";
-import { orderByPayload, pendingVideos } from "../../scripts/transcode-all.mjs";
+import { orderByPayload, pendingVideos, streamSlug } from "../../scripts/transcode-all.mjs";
 
 type Entry = { title: string; projectUrl?: string; streamUrl?: string };
 
@@ -52,5 +52,20 @@ describe("orderByPayload", () => {
     const input = [{ title: "a" }, { title: "b" }];
     orderByPayload(input, new Map([["b", 10]]));
     expect(input.map((v) => v.title)).toEqual(["a", "b"]);
+  });
+});
+
+describe("streamSlug", () => {
+  const taken = {
+    title: "TiK ToK",
+    streamUrl: "https://host/o/streams%2Fspace-oddity%2Fmaster.m3u8?alt=media",
+  };
+
+  it("uses the title's slug when the folder is free", () => {
+    expect(streamSlug({ title: "Big Sur" }, [taken])).toBe("big-sur");
+  });
+
+  it("avoids a folder another video streams from, so its upload cannot overwrite it", () => {
+    expect(streamSlug({ title: "Space Oddity" }, [taken])).toBe("space-oddity-2");
   });
 });
