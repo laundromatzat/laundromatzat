@@ -67,9 +67,10 @@ A video without a `streamUrl` keeps playing exactly as it does now, so this can
 be rolled out one video at a time.
 
 **TiK ToK's stream lives under `streams/space-oddity/`.** The two videos were
-crossed when they were transcoded. When the real Space Oddity is transcoded,
-pass a different `--slug` (say `space-oddity-film`) or its upload will overwrite
-the stream TiK ToK plays.
+crossed when they were transcoded. `transcode-all` notices the folder is taken
+and puts Space Oddity's stream in `streams/space-oddity-2/`. If you run
+`transcode-hls` by hand, pass a different `--slug` yourself or its upload will
+overwrite the stream TiK ToK plays.
 
 ### The whole backlog in one command
 

@@ -409,7 +409,7 @@
     "title": "Space Oddity",
     "description": "To the tune of David Bowie's 'Space Oddity,' Stephen shares a glimpse of his life in apartment 14B-4.",
     "imageUrl": "https://firebasestorage.googleapis.com/v0/b/laundromat-zat.firebasestorage.app/o/thumbnails%2Fspace-oddity.webp?alt=media&token=45cdd83f-21ca-499c-8190-cb97a8459354",
-    "projectUrl": "https://firebasestorage.googleapis.com/v0/b/laundromat-zat.firebasestorage.app/o/videos%2Ftik-tok.m4v?alt=media&token=273476ee-4aa3-4569-9f77-3b894979f4a9",
+    "projectUrl": "https://firebasestorage.googleapis.com/v0/b/laundromat-zat.firebasestorage.app/o/videos%2Fspace-oddity.m4v?alt=media&token=ee2f19fa-0bf9-4ea3-b314-db74b2c0f200",
     "date": "04/2017",
     "location": "Manhattan",
     "gpsCoords": "40.78495, -73.95150",
@@ -417,8 +417,7 @@
       "Stephen",
       "Manhattan",
       "New York City"
-    ],
-    "streamUrl": "https://firebasestorage.googleapis.com/v0/b/laundromat-zat.firebasestorage.app/o/streams%2Fspace-oddity%2Fmaster.m3u8?alt=media&token=8e3422c4-2274-4a89-b6d3-11dc16fea8e5"
+    ]
   },
   {
     "id": 24,
